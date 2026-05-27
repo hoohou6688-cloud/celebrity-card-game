@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String        @id @default(cuid())
+  username      String        @unique
+  email         String        @unique
+  passwordHash  String
+  isAdmin       Boolean       @default(false)
+  points        Int           @default(0)
+  createdAt     DateTime      @default(now())
+  signIns       DailySignIn[]
+  transactions  Transaction[]
+  holdings      Holding[]
+}
+
+model Card {
+  id            String         @id @default(cuid())
+  name          String
+  description   String         @default("")
+  imageUrl      String         @default("")
+  currentPrice  Int
+  previousPrice Int
+  isActive      Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  priceHistory  PriceHistory[]
+  transactions  Transaction[]
+  holdings      Holding[]
+}
+
+model Holding {
+  id       String @id @default(cuid())
+  userId   String
+  cardId   String
+  quantity Int    @default(0)
+  avgCost  Int
+  user     User   @relation(fields: [userId], references: [id])
+  card     Card   @relation(fields: [cardId], references: [id])
+
+  @@unique([userId, cardId])
+}
+
+model Transaction {
+  id           String    @id @default(cuid())
+  userId       String
+  cardId       String
+  type         String
+  quantity     Int
+  pricePerUnit Int
+  totalAmount  Int
+  createdAt    DateTime  @default(now())
+  user         User      @relation(fields: [userId], references: [id])
+  card         Card      @relation(fields: [cardId], references: [id])
+}
+
+
+model DailySignIn {
+  id     String   @id @default(cuid())
+  userId String
+  date   DateTime
+  points Int
+  user   User     @relation(fields: [userId], references: [id])
+
+  @@unique([userId, date])
+}
+
+model PriceHistory {
+  id        String   @id @default(cuid())
+  cardId    String
+  oldPrice  Int
+  newPrice  Int
+  reason    String   @default("")
+  createdAt DateTime @default(now())
+  card      Card     @relation(fields: [cardId], references: [id])
+}
